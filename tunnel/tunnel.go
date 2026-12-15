@@ -782,9 +782,15 @@ func match(metadata *C.Metadata, helper C.RuleMatchHelper, outbounds map[string]
 				}
 
 				smart := false
+				serviceCheck := false
 
 				// parse multi-layer nesting
 				for adapter := adapter; adapter != nil; adapter = adapter.Unwrap(metadata, false) {
+					if metadata.NetWork == C.UDP && adapter.Type() == C.URLTest {
+						if g, ok := adapter.Adapter().(interface{ HasServiceCheck() bool }); ok && g.HasServiceCheck() {
+							serviceCheck = true
+						}
+					}
 					if adapter.Type() == C.Smart {
 						smart = true
 					}
@@ -807,6 +813,10 @@ func match(metadata *C.Metadata, helper C.RuleMatchHelper, outbounds map[string]
 				}
 
 				if metadata.NetWork == C.UDP && !adapter.SupportUDP() {
+					// Skipping this rule would permit an implicit fallback.
+					if serviceCheck {
+						return nil, rule, fmt.Errorf("%s: %w", adapter.Name(), C.ErrNotSupport)
+					}
 					log.Debugln("%s UDP is not supported", adapter.Name())
 					continue
 				}

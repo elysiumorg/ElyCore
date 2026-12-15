@@ -961,7 +961,7 @@ func parseProxies(cfg *RawConfig, pingProfiles *pingconfig.Registry) (proxies ma
 	}
 
 	// check if any loop exists and sort the ProxyGroups
-	if err := proxyGroupsDagSort(groupsConfig); err != nil {
+	if err := proxyGroupsDagSort(groupsConfig, providersConfig); err != nil {
 		return nil, nil, err
 	}
 
@@ -1004,7 +1004,7 @@ func parseProxies(cfg *RawConfig, pingProfiles *pingconfig.Registry) (proxies ma
 		}
 
 		if pg, ok := group.(interface{ PingProfile() *pingconfig.Profile }); ok {
-			if profile := pg.PingProfile(); profile != nil {
+			if profile := pg.PingProfile(); profile != nil && profile.Service == nil {
 				groupProfiles = append(groupProfiles, groupProfile{order: groupOrder[groupName], group: groupName, profile: profile})
 			}
 		}

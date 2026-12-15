@@ -167,9 +167,13 @@ func (p *Proxy) MarshalJSON() ([]byte, error) {
 
 	mapping := map[string]any{}
 	_ = json.Unmarshal(inner, &mapping)
-	mapping["history"] = p.DelayHistory()
+	if _, ok := mapping["history"]; !ok {
+		mapping["history"] = p.DelayHistory()
+	}
 	mapping["extra"] = p.ExtraDelayHistories()
-	mapping["alive"] = p.alive.Load()
+	if _, ok := mapping["alive"]; !ok {
+		mapping["alive"] = p.alive.Load()
+	}
 	mapping["name"] = p.Name()
 	mapping["udp"] = p.SupportUDP()
 	mapping["uot"] = p.SupportUOT()
@@ -195,6 +199,12 @@ func (p *Proxy) MarshalJSON() ([]byte, error) {
 // there in time fails the test. With the profile's connectivity set, a
 // failure while the device itself is offline is not recorded.
 func (p *Proxy) URLTest(ctx context.Context, url string, expectedStatus utils.IntRanges[uint16]) (t uint16, err error) {
+	if group, ok := p.ProxyAdapter.(interface {
+		HasServiceCheck() bool
+		ServiceDelay(context.Context) (uint16, error)
+	}); ok && group.HasServiceCheck() && !C.IsHealthCheck(ctx) {
+		return group.ServiceDelay(ctx)
+	}
 	// marked, so that a proxy can tell the test from traffic: xdrive keeps
 	// its spare sessions warm for traffic only
 	ctx = C.WithHealthCheck(ctx)

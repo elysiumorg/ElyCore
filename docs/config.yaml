@@ -2145,6 +2145,8 @@ proxy-groups:
     #   timeout: 3s          # for destination; default: the group's timeout; a number is milliseconds
     #   connectivity: http://connectivitycheck.gstatic.com/generate_204 # asked DIRECT after a failure: offline, the failure is not recorded
     # A GET of 50 KB every 60s is ~70 MB a day per node.
+    # For service checks in url-test, see ping-config.type: youtube
+    # in zapret2-strategies.example.yaml.
 
   # fallback 将按照 url 测试结果按照节点顺序选择
   - name: "fallback-auto"
